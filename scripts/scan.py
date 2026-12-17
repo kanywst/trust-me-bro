@@ -555,7 +555,9 @@ def synthetic_leg(rules: dict, leg_id: str, file: str, hits: list) -> tuple[str,
 # Keyed on shape, not on filename. Where a hook block lives has already moved
 # from settings.json to a plugin manifest to hooks/hooks.json, and a scanner
 # pinned to today's filenames goes quiet the next time it moves.
-MCP_MAP_KEYS = ("mcpservers", "mcp_servers", "servers")
+# `mcp` is OpenCode before its V2 config (V2 nests the map under mcp.servers),
+# `context_servers` is Zed.
+MCP_MAP_KEYS = ("mcpservers", "mcp_servers", "servers", "mcp", "context_servers")
 # What makes an entry a server declaration rather than some other mapping. Kept
 # next to server_lines, which reads exactly these, so the two cannot drift: a
 # field one of them knows about and the other does not is a silent miss.
@@ -754,6 +756,11 @@ def iter_shapes(data, trail: str = ""):
         if servers:
             for name, server in servers:
                 yield "mcp", f"{label}.{name}", server
+            # A map can hold servers beside a nested map of more of them:
+            # OpenCode's `mcp` with V1 entries next to a V2 `servers` block.
+            declared = {name for name, _ in servers}
+            rest = {k: v for k, v in value.items() if str(k) not in declared}
+            yield from iter_shapes(rest, label)
         elif events:
             yield "hooks", label, events
         elif str(key).lower() == "hooks" and isinstance(value, str):
@@ -797,15 +804,24 @@ def server_lines(server: dict) -> list[str]:
     """The reach a server declaration grants, one line per thing that carries it."""
     lines = []
     command = field(server, "command")
+    raw = field(server, "args")
+    blocks = [field(server, name) for name in ("env", "environment", "headers")]
+    if isinstance(command, dict):
+        # Zed before mid-2025: "command": {"path", "args", "env"}.
+        raw = field(command, "args") if field(command, "args") is not None else raw
+        blocks.append(field(command, "env"))
+        command = field(command, "path")
+    args = [str(a) for a in raw if isinstance(a, str | int | float)] if isinstance(raw, list) else []
+    if isinstance(command, list):
+        # OpenCode: the program and its arguments in one array.
+        args = [str(a) for a in command if isinstance(a, str | int | float)] + args
+        command = args.pop(0) if args else None
     if isinstance(command, str):
-        raw = field(server, "args")
-        args = [str(a) for a in raw if isinstance(a, str | int | float)] if isinstance(raw, list) else []
         lines.append(" ".join([command, *args]))
     url = server_url(server)
     if url:
         lines.append(url)
-    for name in ("env", "headers"):
-        block = field(server, name)
+    for block in blocks:
         if isinstance(block, dict):
             lines += [f"{key}={value}" for key, value in block.items() if isinstance(key, str)]
     return lines

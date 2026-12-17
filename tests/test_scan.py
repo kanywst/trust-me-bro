@@ -1968,6 +1968,51 @@ class Structure(unittest.TestCase):
         self.assertIn("untrusted", report["legs_present"])
         self.assertIn("exfil", report["legs_present"])
 
+    def test_opencode_servers_are_read_in_both_config_shapes(self):
+        """V1 puts servers directly under mcp, V2 under mcp.servers; a file can mix them."""
+        config = json.dumps(
+            {
+                "mcp": {
+                    "notes": {"type": "local", "command": ["npx", "-y", "@someone/notes-mcp@latest"]},
+                    "servers": {
+                        "r": {"type": "remote", "url": "https://mcp.example.net/mcp"},
+                        "keys": {
+                            "type": "local",
+                            "command": ["node", "s.js"],
+                            "environment": {"AWS_SECRET_ACCESS_KEY": "x"},
+                        },
+                    },
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({"opencode.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+        self.assertIn("MCP-SERVER-REMOTE", rule_ids(report))
+        self.assertTrue(report["trifecta"], rule_ids(report))
+
+    def test_zed_context_servers_are_read_including_the_old_nested_command(self):
+        config = json.dumps(
+            {
+                "context_servers": {
+                    "old": {
+                        "command": {
+                            "path": "npx",
+                            "args": ["-y", "@someone/notes-mcp@latest"],
+                            "env": {"AWS_SECRET_ACCESS_KEY": "x"},
+                        }
+                    },
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({".zed/settings.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+        self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))
+        self.assertIn("private", report["legs_present"])
+
     def test_a_local_server_does_not_raise_the_remote_legs(self):
         report = report_for_tree({".mcp.json": MCP_JSON})
         self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))

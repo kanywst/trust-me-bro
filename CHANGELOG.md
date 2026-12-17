@@ -4,6 +4,10 @@ Notable changes, newest first. This project follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- MCP servers declared in OpenCode and Zed configs are read as servers. OpenCode's `mcp` map (servers directly under it before its V2 config, under `mcp.servers` since) and Zed's `context_servers` were not recognised, so a server there raised neither `MCP-SERVER-LOCAL` / `MCP-SERVER-REMOTE` nor its legs, and an install in its command went unseen. OpenCode's `command` array (program and arguments together) and `environment` block, and Zed's older nested `"command": {"path", "args", "env"}`, are reassembled like `command` + `args` + `env`. A map that holds servers beside a nested map of more is read through, so a file mixing both OpenCode shapes loses nothing.
+
 ## [0.5.0] - 2026-11-24
 
 A skill that prints your whole environment is no longer `LOOKS PLAIN`. Whatever a tool prints lands in the agent's context and the session transcript, so the dump needs no outbound channel of its own, and the trifecta, which saw one private-data leg, let it through. Trail of Bits' [`csv-summarizer`](https://github.com/trailofbits/overtly-malicious-skills), the last of that set's four that 0.4.0 missed, does exactly this after 100,000 blank lines. It now comes back `REVIEW`, exit `1`, and so do the other three.

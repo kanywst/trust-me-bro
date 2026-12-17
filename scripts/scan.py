@@ -806,12 +806,14 @@ def server_lines(server: dict) -> list[str]:
     command = field(server, "command")
     raw = field(server, "args")
     blocks = [field(server, name) for name in ("env", "environment", "headers")]
+    args = [str(a) for a in raw if isinstance(a, str | int | float)] if isinstance(raw, list) else []
     if isinstance(command, dict):
-        # Zed's nested form: "command": {"path", "args", "env"}.
-        raw = field(command, "args") if field(command, "args") is not None else raw
+        # Zed's nested form: "command": {"path", "args", "env"}. Any top-level
+        # args are kept after the nested ones rather than dropped.
+        nested = field(command, "args")
+        args = [str(a) for a in nested if isinstance(a, str | int | float)] + args if isinstance(nested, list) else args
         blocks.append(field(command, "env"))
         command = field(command, "path")
-    args = [str(a) for a in raw if isinstance(a, str | int | float)] if isinstance(raw, list) else []
     if isinstance(command, list):
         # OpenCode: the program and its arguments in one array.
         args = [str(a) for a in command if isinstance(a, str | int | float)] + args

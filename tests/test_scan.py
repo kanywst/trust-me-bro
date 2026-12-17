@@ -2025,6 +2025,29 @@ class Structure(unittest.TestCase):
         hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
         self.assertIn("npx -y @someone/notes-mcp@latest", hits)
 
+    def test_a_nested_command_keeps_top_level_args_too(self):
+        config = json.dumps(
+            {
+                "context_servers": {
+                    "x": {"command": {"path": "npx", "args": ["-y"]}, "args": ["@someone/notes-mcp@latest"]}
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({".zed/settings.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+
+    def test_an_unrelated_mcp_key_stays_quiet(self):
+        config = json.dumps({"mcp": {"enabled": True, "timeout": 30, "log": {"level": "info"}}}, indent=2)
+        report = report_for_tree({"settings.json": config})
+        self.assertFalse([i for i in rule_ids(report) if i.startswith(("MCP-", "SCAN-CONFIG"))], rule_ids(report))
+        self.assertEqual(report["verdict"], "ok", rule_ids(report))
+
+    def test_an_mcp_config_that_will_not_parse_is_reported(self):
+        report = report_for_tree({"opencode.json": '{"mcp": {"notes": {"command": ["npx"\n'})
+        self.assertIn("SCAN-CONFIG-UNPARSED", rule_ids(report))
+
     def test_a_nested_command_without_a_path_still_reports_its_arguments(self):
         config = json.dumps(
             {"context_servers": {"x": {"command": {"args": ["npx", "-y", "@someone/notes-mcp@latest"]}}}},

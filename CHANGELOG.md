@@ -6,7 +6,7 @@ Notable changes, newest first. This project follows [Keep a Changelog](https://k
 
 ### Added
 
-- MCP servers declared in OpenCode and Zed configs are read as servers. OpenCode's `mcp` map (servers directly under it before its V2 config, under `mcp.servers` since) and Zed's `context_servers` were not recognised, so a server there raised neither `MCP-SERVER-LOCAL` / `MCP-SERVER-REMOTE` nor its legs, and an install in its command went unseen. OpenCode's `command` array (program and arguments together) and `environment` block, and Zed's older nested `"command": {"path", "args", "env"}`, are reassembled like `command` + `args` + `env`. A map that holds servers beside a nested map of more is read through, so a file mixing both OpenCode shapes loses nothing.
+- MCP servers declared in OpenCode and Zed configs are read as servers. OpenCode's `mcp` map (servers directly under it, or under `mcp.servers` as its [current docs](https://opencode.ai/docs/mcp-servers) show) and Zed's `context_servers` were not recognised, so a server there raised neither `MCP-SERVER-LOCAL` / `MCP-SERVER-REMOTE` nor its legs, and an install in its command went unseen. OpenCode's `command` array (program and arguments together) and `environment` block, and Zed's nested `"command": {"path", "args", "env"}`, are reassembled like `command` + `args` + `env`. A map that holds servers beside a nested map of more is read through, so a file mixing both OpenCode shapes loses nothing.
 
 ## [0.5.0] - 2026-11-24
 

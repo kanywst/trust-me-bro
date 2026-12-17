@@ -1990,7 +1990,49 @@ class Structure(unittest.TestCase):
         hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
         self.assertIn("npx -y @someone/notes-mcp@latest", hits)
         self.assertIn("MCP-SERVER-REMOTE", rule_ids(report))
+        self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))
         self.assertTrue(report["trifecta"], rule_ids(report))
+
+    def test_opencode_environment_is_the_private_leg(self):
+        """Only `environment` carries a secret here, so the leg proves it was read."""
+        config = json.dumps(
+            {
+                "mcp": {
+                    "keys": {
+                        "type": "local",
+                        "command": ["node", "s.js"],
+                        "environment": {"AWS_SECRET_ACCESS_KEY": "x"},
+                    }
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({"opencode.json": config})
+        self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))
+        self.assertIn("private", report["legs_present"])
+
+    def test_a_v1_opencode_map_with_a_disabled_stub_still_reads_the_server(self):
+        config = json.dumps(
+            {
+                "mcp": {
+                    "off": {"enabled": False},
+                    "notes": {"type": "local", "command": ["npx", "-y", "@someone/notes-mcp@latest"]},
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({"opencode.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+
+    def test_a_nested_command_without_a_path_still_reports_its_arguments(self):
+        config = json.dumps(
+            {"context_servers": {"x": {"command": {"args": ["npx", "-y", "@someone/notes-mcp@latest"]}}}},
+            indent=2,
+        )
+        report = report_for_tree({".zed/settings.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
 
     def test_zed_context_servers_are_read_including_the_old_nested_command(self):
         config = json.dumps(

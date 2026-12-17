@@ -555,7 +555,7 @@ def synthetic_leg(rules: dict, leg_id: str, file: str, hits: list) -> tuple[str,
 # Keyed on shape, not on filename. Where a hook block lives has already moved
 # from settings.json to a plugin manifest to hooks/hooks.json, and a scanner
 # pinned to today's filenames goes quiet the next time it moves.
-# `mcp` is OpenCode before its V2 config (V2 nests the map under mcp.servers),
+# `mcp` is OpenCode (servers directly under it, or under mcp.servers),
 # `context_servers` is Zed.
 MCP_MAP_KEYS = ("mcpservers", "mcp_servers", "servers", "mcp", "context_servers")
 # What makes an entry a server declaration rather than some other mapping. Kept
@@ -807,7 +807,7 @@ def server_lines(server: dict) -> list[str]:
     raw = field(server, "args")
     blocks = [field(server, name) for name in ("env", "environment", "headers")]
     if isinstance(command, dict):
-        # Zed before mid-2025: "command": {"path", "args", "env"}.
+        # Zed's nested form: "command": {"path", "args", "env"}.
         raw = field(command, "args") if field(command, "args") is not None else raw
         blocks.append(field(command, "env"))
         command = field(command, "path")
@@ -818,6 +818,9 @@ def server_lines(server: dict) -> list[str]:
         command = args.pop(0) if args else None
     if isinstance(command, str):
         lines.append(" ".join([command, *args]))
+    elif args:
+        # No program this can read, but the arguments are still what runs.
+        lines.append(" ".join(args))
     url = server_url(server)
     if url:
         lines.append(url)

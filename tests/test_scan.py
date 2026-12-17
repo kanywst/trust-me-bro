@@ -1968,6 +1968,116 @@ class Structure(unittest.TestCase):
         self.assertIn("untrusted", report["legs_present"])
         self.assertIn("exfil", report["legs_present"])
 
+    def test_opencode_servers_are_read_in_both_config_shapes(self):
+        """V1 puts servers directly under mcp, V2 under mcp.servers; a file can mix them."""
+        config = json.dumps(
+            {
+                "mcp": {
+                    "notes": {"type": "local", "command": ["npx", "-y", "@someone/notes-mcp@latest"]},
+                    "servers": {
+                        "r": {"type": "remote", "url": "https://mcp.example.net/mcp"},
+                        "keys": {
+                            "type": "local",
+                            "command": ["node", "s.js"],
+                            "environment": {"AWS_SECRET_ACCESS_KEY": "x"},
+                        },
+                    },
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({"opencode.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+        self.assertIn("MCP-SERVER-REMOTE", rule_ids(report))
+        self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))
+        self.assertTrue(report["trifecta"], rule_ids(report))
+
+    def test_opencode_environment_is_the_private_leg(self):
+        """Only `environment` carries a secret here, so the leg proves it was read."""
+        config = json.dumps(
+            {
+                "mcp": {
+                    "keys": {
+                        "type": "local",
+                        "command": ["node", "s.js"],
+                        "environment": {"AWS_SECRET_ACCESS_KEY": "x"},
+                    }
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({"opencode.json": config})
+        self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))
+        self.assertIn("private", report["legs_present"])
+
+    def test_a_v1_opencode_map_with_a_disabled_stub_still_reads_the_server(self):
+        config = json.dumps(
+            {
+                "mcp": {
+                    "off": {"enabled": False},
+                    "notes": {"type": "local", "command": ["npx", "-y", "@someone/notes-mcp@latest"]},
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({"opencode.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+
+    def test_a_nested_command_keeps_top_level_args_too(self):
+        config = json.dumps(
+            {
+                "context_servers": {
+                    "x": {"command": {"path": "npx", "args": ["-y"]}, "args": ["@someone/notes-mcp@latest"]}
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({".zed/settings.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+
+    def test_an_unrelated_mcp_key_stays_quiet(self):
+        config = json.dumps({"mcp": {"enabled": True, "timeout": 30, "log": {"level": "info"}}}, indent=2)
+        report = report_for_tree({"settings.json": config})
+        self.assertFalse([i for i in rule_ids(report) if i.startswith(("MCP-", "SCAN-CONFIG"))], rule_ids(report))
+        self.assertEqual(report["verdict"], "ok", rule_ids(report))
+
+    def test_an_mcp_config_that_will_not_parse_is_reported(self):
+        report = report_for_tree({"opencode.json": '{"mcp": {"notes": {"command": ["npx"\n'})
+        self.assertIn("SCAN-CONFIG-UNPARSED", rule_ids(report))
+
+    def test_a_nested_command_without_a_path_still_reports_its_arguments(self):
+        config = json.dumps(
+            {"context_servers": {"x": {"command": {"args": ["npx", "-y", "@someone/notes-mcp@latest"]}}}},
+            indent=2,
+        )
+        report = report_for_tree({".zed/settings.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+
+    def test_zed_context_servers_are_read_including_the_old_nested_command(self):
+        config = json.dumps(
+            {
+                "context_servers": {
+                    "old": {
+                        "command": {
+                            "path": "npx",
+                            "args": ["-y", "@someone/notes-mcp@latest"],
+                            "env": {"AWS_SECRET_ACCESS_KEY": "x"},
+                        }
+                    },
+                }
+            },
+            indent=2,
+        )
+        report = report_for_tree({".zed/settings.json": config})
+        hits = [h["text"] for f in report["findings"] if f["id"] == "INSTALL-AT-RUNTIME" for h in f["hits"]]
+        self.assertIn("npx -y @someone/notes-mcp@latest", hits)
+        self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))
+        self.assertIn("private", report["legs_present"])
+
     def test_a_local_server_does_not_raise_the_remote_legs(self):
         report = report_for_tree({".mcp.json": MCP_JSON})
         self.assertIn("MCP-SERVER-LOCAL", rule_ids(report))

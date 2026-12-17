@@ -4,6 +4,10 @@ Notable changes, newest first. This project follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
+MCP servers in OpenCode and Zed configs are read as servers. A server under OpenCode's `mcp` or Zed's `context_servers` used to raise no `MCP-SERVER-*` finding and no legs, and an install in its command was never reassembled.
+
 ### Added
 
 - MCP servers declared in OpenCode and Zed configs are read as servers. OpenCode's `mcp` map (servers directly under it, or under `mcp.servers` as its [current docs](https://opencode.ai/docs/mcp-servers) show) and Zed's `context_servers` were not recognised, so a server there raised neither `MCP-SERVER-LOCAL` / `MCP-SERVER-REMOTE` nor its legs, and an install in its command went unseen. OpenCode's `command` array (program and arguments together) and `environment` block, and Zed's nested `"command": {"path", "args", "env"}`, are reassembled like `command` + `args` + `env`. A map that holds servers beside a nested map of more is read through, so a file mixing both OpenCode shapes loses nothing.
@@ -87,7 +91,8 @@ First release. A pre-install audit for agent skills, plugins, and MCP servers: o
 - Every place the scan does not reach is named. A vendored or build directory is `SCAN-VENDOR-SKIPPED` at `high`, so a skill hiding code in `node_modules` cannot come back clean at exit `0`; a version-control or cache directory is `SCAN-DIR-SKIPPED` at `low`; a file hashed but never parsed is `SCAN-NOT-READ`.
 - A file the scanner cannot open at all is reported as `SCAN-FILE-DROPPED` rather than skipped. It is absent from the lock, so `--check` cannot see it change; being absent from the tally as well would leave it in the skill and in no count at all.
 
-[Unreleased]: https://github.com/kanywst/trust-me-bro/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/kanywst/trust-me-bro/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/kanywst/trust-me-bro/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kanywst/trust-me-bro/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kanywst/trust-me-bro/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kanywst/trust-me-bro/compare/v0.2.0...v0.3.0

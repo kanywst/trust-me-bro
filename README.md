@@ -1,5 +1,8 @@
 # <img src=".github/logo.png" alt="" width="52" align="absmiddle"> trust-me-bro
 
+> [!NOTE]
+> trust-me-bro is archived and no longer maintained (2026-12-27). v0.6.0 is the last release. Its detection rules will not follow new skill, plugin and MCP formats, so do not rely on a clean result from here on. [NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector) and [snyk/agent-scan](https://github.com/snyk/agent-scan) cover the same ground and are actively developed.
+
 [![ci](https://github.com/kanywst/trust-me-bro/actions/workflows/ci.yml/badge.svg)](https://github.com/kanywst/trust-me-bro/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kanywst/trust-me-bro/badge)](https://scorecard.dev/viewer/?uri=github.com/kanywst/trust-me-bro)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
